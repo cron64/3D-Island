@@ -38,3 +38,23 @@ Render headless (Chrome + SwiftShader, 1280×720 / 1200×750). En una GPU real e
 - 164 draw calls por frame. Incluye el pase de sombras, el pase opaco y el overlay.
 - ~1.47 M triángulos por frame, sumando todos los pases.
 - 58 texturas en GPU.
+
+## Navegación y exploración (`screenshots/navigation/`)
+
+El recorrido de 18 pasos se ejecutó de principio a fin con teclado simulado en Chrome headless. Hay 27 capturas, de `nav_01_welcome` a `nav_27_controls`.
+
+| Paso | Resultado medido |
+|---|---|
+| Bienvenida, tutorial, abordar en el muelle | OK |
+| Acelerar | 0 → 4.2 m/s (15 km/h) con cabeceo −0.04 |
+| Giros | ~0.54 rad/s a 4.6 m/s; escora ±0.06–0.12 |
+| Freno y reversa | se detiene; reversa hasta −2.19 m/s |
+| Cámaras | las 4 cámaras con transición; vuelta a tercera persona |
+| Minimapa y mapa completo | el icono gira con el rumbo real; posiciones en coordenadas del mundo |
+| Acercarse a la playa de Isla Mayor | la lancha encalla suavemente; aparece "Desembarcar en Isla Mayor" |
+| Desembarcar y caminar | salto y vadeo hasta la arena; camino al mirador (77 nodos); POI marcado como visitado |
+| Mapa actualizado | isla y POIs visitados, niebla despejada |
+| Volver y abordar | aviso "Abordar la lancha"; reversa y navegación de nuevo |
+| Pausa y controles | OK |
+
+Totales: 173 draw calls, 1.56 M triángulos, 58 texturas. Son las mismas cifras que antes de añadir la navegación.

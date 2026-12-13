@@ -7,7 +7,9 @@ Mundo tropical para explorar en una lancha de madera. Incluye:
 - **Islas** con terreno PBR, rocas, vegetación, cabañas, muelles y senderos.
 - **Sistema global de materiales PBR** con texturas reales CC0 (Poly Haven / ambientCG) e iluminación HDRI.
 
-La navegación todavía no está implementada. La lancha ya expone dimensiones reales, centro de masas, dirección de avance y puntos de flotación (ver más abajo).
+- **Navegación y exploración**: física de lancha con flotación, 4 cámaras, desembarco y exploración a pie, minimapa y mapa completo, descubrimiento de islas, puntos de interés, HUD, pantalla de bienvenida y menú de pausa. Detalles y controles en `NAVIGATION.md`.
+
+Controles rápidos: W/S acelerar y reversa, A/D timón, ESPACIO freno, SHIFT impulso, F desembarcar/abordar, C cámara, M mapa, ESC pausa.
 
 ## Ejecutar
 
@@ -21,7 +23,7 @@ Necesitas un navegador con WebGL2. Vistas disponibles:
 
 | URL | Contenido |
 |---|---|
-| `/` | Mundo completo |
+| `/` | Juego: mundo completo con navegación |
 | `/?view=boat` | Estudio de la lancha con fondo neutro y vistas fijas en `studio.setView('front' \| 'side' \| 'top' …)` |
 | `/?view=materials` | Muestrario: una esfera por preset PBR |
 

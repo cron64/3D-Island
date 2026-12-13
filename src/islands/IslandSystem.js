@@ -101,6 +101,9 @@ export class Island extends THREE.Group {
     const avoid = [];
     const free = (x, z, m) => avoid.every(([ax, az, ar]) => Math.hypot(x - ax, z - az) > ar + m);
     this.instancedVegetation = [];
+    // colisionadores (círculos en coordenadas locales) para el personaje a pie
+    this.colliders = [];
+    this.landmarks = {};
 
     // ---------------------------------------------------------- cabaña + escalones + muelle
     if (hut) {
@@ -117,6 +120,8 @@ export class Island extends THREE.Group {
           this.add(m);
           this.hut = m;
           avoid.push([x, z, 6]);
+          this.colliders.push({ x, z, r: 2.9, kind: 'hut', y: lo + 2.2, sr: 3.4 });
+          this.landmarks.hut = new THREE.Vector3(x, lo, z);
           // sendero de losas desde la escalera hasta la playa
           const dir = new THREE.Vector2(x, z).normalize();
           const from = new THREE.Vector3(x + dir.x * 4.6, 0, z + dir.y * 4.6);
@@ -125,6 +130,7 @@ export class Island extends THREE.Group {
           const to = new THREE.Vector3(dir.x * (dEnd - 1.2), 0, dir.y * (dEnd - 1.2));
           const steps = Math.max(4, Math.round(from.distanceTo(to) / 0.75));
           this.add(buildStonePath(M, rand, from, to, (px, pz) => this.heightAt(px, pz), { count: steps }));
+          this.landmarks.pathEnd = to.clone();
           avoid.push([(from.x + to.x) / 2, (from.z + to.z) / 2, from.distanceTo(to) / 2 + 0.5]);
           if (dock) {
             // muelle desde la playa hacia fuera, en la dirección del sendero
@@ -154,6 +160,7 @@ export class Island extends THREE.Group {
       const away = Math.atan2(x, z);
       lists[placed % 4].push(mtx(x, h - 0.25, z, away - Math.PI / 2 + R(rand, -0.7, 0.7), R(rand, 0.8, 1.1)));
       avoid.push([x, z, 1.2]);
+      this.colliders.push({ x, z, r: 0.32, kind: 'palm' });
       placed++;
     }
     variants.forEach((v, i) => {
@@ -170,7 +177,9 @@ export class Island extends THREE.Group {
       const [x, z] = polar(0.05, 0.9), h = this.heightAt(x, z);
       if (h < 0.7 || !free(x, z, 0.3)) continue;
       const s = R(rand, 1.1, 2.6);
-      bushM.push(mtx(x, h - 0.1, z, rand() * 6.28, s, s * R(rand, 0.7, 1.0), s));
+      const sy = s * R(rand, 0.7, 1.0);
+      bushM.push(mtx(x, h - 0.1, z, rand() * 6.28, s, sy, s));
+      this.colliders.push({ x, z, r: s * 0.38, kind: 'bush', y: h - 0.1 + sy * 0.45, sr: s * 0.95 });
       const g = R(rand, 0.85, 1.1);
       bushC.push(new THREE.Color().setRGB(g * R(rand, 0.9, 1.05), g, g * R(rand, 0.85, 1.0)));
       if (rand() < 0.3) { const fc = FL[Math.floor(rand() * FL.length)]; for (let f = 0; f < 5; f++) { const a = rand() * 6.28; flM.push(mtx(x + Math.cos(a) * s * 0.55, h + s * 0.45 + rand() * s * 0.3, z + Math.sin(a) * s * 0.55, rand() * 6, R(rand, 0.5, 0.9))); flC.push(fc); } }
@@ -207,6 +216,7 @@ export class Island extends THREE.Group {
     const rL = rockGeos.map(() => []), rC = rockGeos.map(() => []);
     const addRock = (x, z, s) => {
       const k = Math.floor(rand() * rockGeos.length), h = this.heightAt(x, z);
+      if (s > 0.75 && h > -0.6) this.colliders.push({ x, z, r: s * 0.5, kind: 'rock', y: h + s * 0.1, sr: s * 0.6 });
       rL[k].push(mtx(x, h - s * 0.22, z, rand() * 6.28, s, s * R(rand, 0.6, 0.9), s * R(rand, 0.8, 1.25), R(rand, -0.15, 0.15), R(rand, -0.15, 0.15)));
       const g = R(rand, 0.86, 1.04);
       rC[k].push(new THREE.Color().setRGB(g * 1.01, g, g * 0.96));

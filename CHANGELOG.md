@@ -69,3 +69,16 @@
 - Fusión por material.
 - Rocas de 1 280 triángulos (antes de 5 120 en la primera versión de esta fase).
 - Estadísticas en el panel Debug.
+
+## 2026-12-13 — Navegación y exploración
+
+- Nuevos módulos `navigation/`, `camera/`, `exploration/`, `map/`, `ui/`, `game/` y `debug/GameDebug.js`. Descritos en `NAVIGATION.md`.
+- Física de lancha, flotación con 8 puntos y colisión con la costa.
+- Cámaras: tercera persona, cinemática, cercana y primera persona.
+- Desembarco, personaje a pie, abordaje y colisiones.
+- Minimapa y mapa completo con niebla de guerra.
+- Descubrimiento de islas y 10 POIs, guardados en localStorage.
+- HUD, bienvenida, tutorial y pausa.
+- `islands/IslandSystem.js`: ahora expone `colliders` y `landmarks`. Sin cambios visuales.
+- `main.js`: OrbitControls queda como cámara libre de depuración dentro de `CameraManager`. Los presets de cámara siguen disponibles.
+- Capturas de validación en `screenshots/navigation/`.

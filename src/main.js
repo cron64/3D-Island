@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Environment } from './environment/Environment.js';
 import { TropicalWater } from './water/TropicalWater.js';
 import { IslandSystem } from './islands/IslandSystem.js';
@@ -9,6 +8,8 @@ import { MaterialManager } from './materials/MaterialManager.js';
 import { Boat } from './boat/Boat.js';
 import { startBoatStudio } from './scenes/BoatStudio.js';
 import { startMaterialStudio } from './scenes/MaterialStudio.js';
+import { Game } from './game/Game.js';
+import { addGameDebug } from './debug/GameDebug.js';
 
 // ---------------------------------------------------------------- renderer
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -23,7 +24,7 @@ document.body.appendChild(renderer.domElement);
 const VIEW = new URLSearchParams(location.search).get('view');
 if (VIEW === 'boat') startBoatStudio(renderer).then((s) => (window.studio = s));
 else if (VIEW === 'materials') startMaterialStudio(renderer).then((s) => { window.studio = s; renderer.setAnimationLoop(s.frame); });
-else startWorld().then((w) => (window.tropical = w));
+else { document.getElementById('info')?.remove(); startWorld().then((w) => (window.tropical = w)); }
 
 async function startWorld() {
 const scene = new THREE.Scene();
@@ -64,14 +65,16 @@ water.bake(scene);
 underwater.scatter({ center: new THREE.Vector3(10, 0, 20), radius: 150, seed: 4 });
 water.bake(scene); // incluye las rocas submarinas en el mapa de profundidad
 boat.placeOnWater(water, boatPos.x, boatPos.z, heading);
-boat.autoFloat = true;
 
-// ---------------------------------------------------------------- cámara
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.maxPolarAngle = Math.PI * 0.49;
-controls.minDistance = 1.5;
-controls.maxDistance = 420;
+// ---------------------------------------------------------------- juego (navegación + exploración)
+// el personaje empieza en el muelle, junto a la lancha
+const playerPos = di ? dockEnd.clone().addScaledVector(di.dir, -3.2) : boatPos.clone().addScaledVector(side, -2.5);
+const game = new Game({
+  renderer, scene, camera, water, islands, boat, materials, env,
+  start: { boat: { x: boatPos.x, z: boatPos.z, heading }, player: { x: playerPos.x, z: playerPos.z, heading: Math.atan2(side.x, side.z) } },
+});
+
+// encuadres de referencia (cámara libre de depuración)
 const B = boat.position, hut = main.hut ? main.hut.position.clone().add(main.position) : new THREE.Vector3();
 const fwd = new THREE.Vector3(Math.sin(heading), 0, Math.cos(heading));
 const v = (x) => x.toArray();
@@ -90,13 +93,17 @@ const PRESETS = {
   'Vista cenital': { pos: [0.1, 150, 20], target: [0, 0, 18] },
 };
 function applyPreset(p) {
-  camera.position.set(...p.pos);
-  controls.target.set(...p.target);
-  controls.update();
+  game.cameras.setFree(true, p);
+  if (game.cameraUI) { game.cameraUI.free = true; debug.gui.controllersRecursive().forEach((c) => c.updateDisplay()); }
 }
-applyPreset(PRESETS['Aérea (referencia)']);
 
 const debug = new WorldDebug({ renderer, scene, water, env, materials, boat, islands, cameraPresets: PRESETS, onPreset: applyPreset });
+debug.gui.domElement.classList.add('tx-gui');
+debug.gui.title('Ajustes');
+debug.gui.close();
+addGameDebug(debug.gui, game);
+game.gui = debug.gui;
+if (!game.started) debug.gui.hide();
 
 // ---------------------------------------------------------------- loop
 addEventListener('resize', () => {
@@ -107,20 +114,28 @@ addEventListener('resize', () => {
 });
 
 const clock = new THREE.Clock();
-function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05);
-  renderer.info.reset();
-  controls.update();
-  env.update(camera, controls.target);
+function simulate(dt) {
+  game.update(dt);
   water.update(dt, camera, scene);
   boat.update(dt, water);
+}
+function frame(dtOverride) {
+  const dt = dtOverride ?? Math.min(clock.getDelta(), 0.05);
+  renderer.info.reset();
+  simulate(dt);
+  env.update(camera, game.focus);
   boat.updateLOD(camera);
   islands.updateLOD(camera);
   water.render(scene, camera);
   debug.tick();
 }
-renderer.setAnimationLoop(frame);
+renderer.setAnimationLoop(() => frame());
+/** Pruebas: avanza la simulación `seconds` a paso fijo sin renderizar. */
+function advance(seconds, step = 1 / 30) {
+  for (let t = 0; t < seconds; t += step) simulate(step);
+  clock.getDelta();
+}
 await hdriReady;
 // Acceso desde consola / pruebas: window.tropical.water.getHeightAt(x, z)
-return { THREE, renderer, scene, camera, controls, water, islands, underwater, env, materials, boat, debug, applyPreset, PRESETS, frame, ready: () => materials.ready() };
+return { THREE, renderer, scene, camera, controls: game.cameras.orbit, game, advance, water, islands, underwater, env, materials, boat, debug, applyPreset, PRESETS, frame, ready: () => materials.ready() };
 }
