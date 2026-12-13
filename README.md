@@ -1,125 +1,152 @@
-# Tropical Water System (three.js)
+# Tropical Exploration World (three.js)
 
-Sistema de agua tropical modular para un mundo abierto de islas: agua cristalina verde agua/turquesa, caústicas animadas sobre la arena, refracción screen-space, reflejos suaves, espuma costera sutil y una API para consultar la superficie (lista para la lancha).
+Mundo tropical para explorar en una lancha de madera. Incluye:
+
+- **Agua tropical**: transparente, con cáusticas, olas Gerstner, Fresnel, refracción y espuma de costa.
+- **Lancha de exploración procedural** de 4.20 × 1.60 × 0.85 m.
+- **Islas** con terreno PBR, rocas, vegetación, cabañas, muelles y senderos.
+- **Sistema global de materiales PBR** con texturas reales CC0 (Poly Haven / ambientCG) e iluminación HDRI.
+
+La navegación todavía no está implementada. La lancha ya expone dimensiones reales, centro de masas, dirección de avance y puntos de flotación (ver más abajo).
 
 ## Ejecutar
 
 ```bash
 npm install
 npm run dev      # servidor de desarrollo (Vite)
-npm run build    # genera dist/ (estático, se puede abrir con cualquier servidor)
+npm run build    # genera dist/ (estático)
 ```
 
-Requiere un navegador con WebGL2. El panel **lil-gui** (arriba a la derecha) expone todos los parámetros en tiempo real y tiene presets de cámara y vistas de depuración.
+Necesitas un navegador con WebGL2. Vistas disponibles:
+
+| URL | Contenido |
+|---|---|
+| `/` | Mundo completo |
+| `/?view=boat` | Estudio de la lancha con fondo neutro y vistas fijas en `studio.setView('front' \| 'side' \| 'top' …)` |
+| `/?view=materials` | Muestrario: una esfera por preset PBR |
+
+## Panel (lil-gui)
+
+| Carpeta | Controles |
+|---|---|
+| **Boat** | wood roughness, normal strength, paint wear, turquoise intensity, algae, metal roughness, fabric roughness, flotar con las olas, ver puntos de flotación y centro de masas |
+| **Islands** | sand scale, rock roughness, vegetation density, terrain variation, texture scale, wind |
+| **Water** | transparency, caustics, wave amplitude, reflection strength. La subcarpeta *Water (avanzado)* contiene todos los parámetros del sistema de agua |
+| **Lighting** | sun, ambient, HDRI environment, shadow strength, shadow softness, exposure |
+| **Materials (global presets)** | Edita cada preset (color, saturación, brillo, roughness, metalness, normal, AO, tamaño de tile). El cambio llega a todos los objetos que lo usan |
+| **Presets** | Restaurar todo por defecto / restaurar solo materiales |
+| **Debug** | Cámaras de validación, fps, draw calls, triángulos, texturas |
 
 ## Estructura
 
 ```
 src/
-├── main.js                     escena de demostración
-├── environment/Environment.js  cielo, sol, niebla, escena de cielo para reflejos
-├── water/
-│   ├── TropicalWater.js        fachada: malla LOD, render, API de consulta
-│   ├── WaterMaterial.js        ensambla el ShaderMaterial desde los módulos GLSL
-│   ├── WaterUniforms.js        paleta, parámetros (GUI) y uniforms compartidos
-│   ├── WaterDepth.js           mapa de alturas horneado desde arriba + consultas CPU
-│   ├── WaterWaves.js           ondas Gerstner (misma fórmula en CPU y GPU)
-│   ├── WaterRefraction.js      pase opaco a RenderTarget (color + profundidad)
-│   ├── WaterReflections.js     cubemap del cielo con mipmaps
-│   ├── WaterCaustics.js        parche de caústicas/absorción para materiales estándar
-│   ├── Shoreline.js            arena húmeda (parche) + espuma (GLSL)
-│   ├── MaterialPatches.js      sistema de parches onBeforeCompile combinables
-│   └── shaders/
-│       ├── common.glsl         uniforms compartidos por todos los sistemas
-│       ├── depth.glsl          profundidad real + gradiente de color
-│       ├── waves.glsl          Gerstner + micro-normales con domain warping
-│       ├── fresnel.glsl        Fresnel, reflejo del cielo, brillo solar
-│       ├── caustics.glsl       caústicas procedurales
-│       ├── shoreline.glsl      espuma costera
-│       ├── water.vert.glsl
-│       └── water.frag.glsl
-├── underwater/
-│   ├── UnderwaterWorld.js      orquesta fondo + corales + objetos
-│   ├── Seabed.js               fondo arenoso con relieve
-│   ├── CoralSystem.js          corales instanciados (4 tipos)
-│   └── UnderwaterObjects.js    rocas sumergidas y pasto marino (instanciados)
-├── islands/IslandSystem.js     islas independientes (terreno, palmeras, rocas, cabaña)
-├── debug/WaterDebug.js         panel lil-gui
-└── utils/                      ruido y helpers de geometría
+├── main.js                       mundo + vistas ?view=boat / ?view=materials
+├── materials/                    SISTEMA GLOBAL DE MATERIALES PBR
+│   ├── MaterialManager.js        get(preset, overrides) · update() global · override() por instancia · reset()
+│   ├── MaterialPresets.js        16 presets (13 pedidos + Palm Bark, Forest Soil, Small Plants)
+│   ├── PBRMaterialFactory.js     MeshStandardMaterial con albedo/normal/roughness/AO reales; proyección UV o triplanar
+│   ├── TextureManager.js         carga asíncrona, caché, espacios de color, anisotropía, HDRI
+│   ├── TextureConfig.js          catálogo de sets (ruta, tamaño real, luminancia media)
+│   ├── MaterialRegistry.js       qué materiales usan cada preset y sus overrides
+│   └── MaterialUtils.js          GLSL compartido (gradación, triplanar, ruido), UV en metros, estadísticas
+├── boat/
+│   ├── Boat.js                   ensamblado, BOAT_SPEC, flotación, máscara de agua, LOD
+│   ├── BoatHull.js               casco desde secciones (CatmullRom), tingladillo real, espesor, espejo, quilla/roda
+│   ├── BoatFloor.js              cuadernas, tablas del piso, clavos y remaches (instanciados)
+│   ├── BoatSeats.js              3 bancadas de dos tablas, durmientes, puntales
+│   ├── BoatRails.js              regalas gruesas, buzarda, tapa del espejo, toletes, argolla
+│   ├── BoatRope.js               cabo trenzado de 3 cordones helicoidales
+│   ├── BoatLantern.js            farol náutico (globo, guardas, chimenea, asa, llama + luz)
+│   ├── BoatCloth.js              paño de lino colgado sobre la borda, con pliegues
+│   └── BoatMaterials.js          shader por capas: marfil, turquesa y madera expuesta con desgaste
+├── islands/
+│   ├── IslandSystem.js           islas, colocación, LOD y densidad de vegetación
+│   ├── TerrainMaterial.js        splat PBR: arena seca / mojada / sumergida / suelo / roca
+│   ├── Vegetation.js             palmeras, arbustos y matas con hojas reales; viento
+│   └── Buildings.js              cabaña, muelle, sendero de piedra
+├── water/ …                      sistema de agua (sin cambios funcionales, ver abajo)
+├── underwater/ …                 fondo (ahora con arena PBR), corales, rocas, pasto marino
+├── environment/Environment.js    cielo, sol, sombras, HDRI, exposición
+├── scenes/                       BoatStudio.js, MaterialStudio.js
+├── debug/                        WorldDebug.js (panel global), WaterDebug.js (agua avanzado)
+└── utils/                        ruido, geometría, sweep (barrido de perfiles)
+public/textures/                  texturas runtime (diff + nor_gl + ARM empaquetado)
+public/hdri/                      HDRI
+assets-src/textures/              originales descargados, sin modificar
+tools/pack_textures.py            genera public/textures desde assets-src (Pillow)
 ```
 
-## Cómo funciona el render
+## Materiales PBR
+
+```js
+const materials = new MaterialManager(renderer, water.uniforms);
+const wood  = materials.get('Weathered Wood');                    // compartido (1 material por preset)
+const posts = materials.get('Weathered Wood', { tileSize: 0.9 }); // instancia con override
+materials.update('Weathered Wood', { roughness: 0.7 });  // llega a los dos
+materials.override(posts, { color: '#d8c8a8' });          // solo a la instancia
+materials.reset('Weathered Wood');
+await materials.ready();
+```
+
+- Cada preset tiene mapas reales de **albedo, normal, roughness y AO**. La altura se guarda en el canal B del ARM y se usa en las máscaras. El albedo usa `SRGBColorSpace`; los mapas de datos son lineales.
+- El brillo de cada preset está calibrado con la luminancia media medida en su textura (`TextureConfig.meanLum`), para llegar a un albedo objetivo.
+- Las texturas no guardan la escala de repetición. Cada material aplica la suya por uniform (UV en metros), así una misma textura sirve a materiales con escalas distintas.
+- Detalle de fuentes y licencias: **ASSET_SOURCES.md**.
+
+## Lancha
+
+```js
+const boat = new Boat({ materials, water });
+scene.add(boat);
+boat.placeOnWater(water, x, z, heading);
+boat.autoFloat = true;            // altura, cabeceo y balance siguen a las olas (visual)
+loop: boat.update(dt, water); boat.updateLOD(camera);
+```
+
+- `BOAT_SPEC`:
+  - `length 4.2`, `beam 1.6`, `height 0.85`
+  - `forward (0,0,1)`, proa en +Z
+  - `centerOfMass` configurable
+  - `draft 0.2`, `mass 160`
+- `boat.floatPoints`: 8 puntos locales.
+- `boat.sampleBuoyancy(water)` devuelve la altura del agua en cada punto.
+- `boat.alignToWater(water, k)` alinea la lancha con la superficie.
+- La lancha añade al `overlay` del agua una **máscara de profundidad** con la forma de la abertura del casco, para que no se vea agua dentro.
+
+## Agua
 
 `water.render(scene, camera)` reemplaza a `renderer.render`:
 
-1. **Pase opaco**: toda la escena (sin la superficie del agua) se dibuja una sola vez en un `WebGLRenderTarget` HDR con `DepthTexture`.
-2. **Copia a pantalla**: un quad copia el color y escribe `gl_FragDepth`, así la oclusión sigue funcionando sin volver a dibujar la escena.
-3. **Superficie del agua**: el shader muestrea el color y la profundidad de la escena para:
-   - reconstruir el **grosor del agua** a lo largo del rayo de vista (absorción exponencial Beer-Lambert por canal),
-   - **refracción** con distorsión por las normales (descarta muestras que caen delante del agua),
-   - **espuma de contacto** con playa y rocas, y bordes suaves sin línea dura.
+1. Pase opaco a un RenderTarget (color + profundidad).
+2. Copia a pantalla escribiendo `gl_FragDepth`.
+3. Superficie del agua y `overlay`.
 
-Además, el agua conoce la **profundidad vertical real** gracias a `WaterDepth`, que hornea desde arriba la altura de todo objeto registrado como suelo (`water.registerGround(obj)`). Ese mapa controla el gradiente de color, la atenuación de olas cerca de la costa y la espuma.
+API de consulta:
 
-Las **caústicas** no se dibujan en la superficie: se inyectan en los materiales del fondo, rocas, corales y la parte sumergida de las islas (`water.applyUnderwater(material)`), proyectadas según la dirección del sol y difuminadas con la profundidad. Así la luz "se mueve" sobre la arena y las rocas, y la refracción de la superficie las distorsiona.
+- `getHeightAt(x, z)`
+- `getNormalAt(x, z)`
+- `getDepthAt(x, z)`
+- `getWaveDisplacement(x, z, t)`
+- `sampleSurface(x, z)`
 
-## Integración
+Integración con materiales propios:
 
-```js
-import { TropicalWater } from './water/TropicalWater.js';
-
-const water = new TropicalWater(renderer, { envScene: env.envScene });
-water.setSunDirection(sunDir);
-
-// materiales propios:
-water.applyUnderwater(miMaterialDeRoca);   // caústicas + absorción
-water.applyShoreline(miMaterialDeTerreno); // + arena húmeda
-water.registerGround(miMesh);              // cuenta para la profundidad
-
-water.bake(scene);                          // después de crear islas/fondo
-
-function loop(dt) {
-  water.update(dt, camera, scene);
-  water.render(scene, camera);
-}
-```
-
-La superficie vive en `water.overlay` (no se añade a la escena). Objetos transparentes que deban dibujarse sobre el agua (estelas, partículas) se pueden añadir a `water.overlay`.
-
-### API de consulta (lancha y física)
-
-```js
-water.getHeightAt(x, z)            // y de la superficie (incluye olas Gerstner)
-water.getNormalAt(x, z)            // normal de la superficie (Vector3)
-water.getDepthAt(x, z)             // profundidad en metros (negativa sobre tierra)
-water.getWaveDisplacement(x, z, t) // desplazamiento Gerstner de un punto
-water.sampleSurface(x, z)          // { height, normal, depth } en una sola llamada
-```
-
-Ejemplo de flotabilidad simple con 4 puntos del casco:
-
-```js
-const pts = [[0, 1.9], [0, -1.9], [0.7, 0], [-0.7, 0]];
-let lift = 0;
-for (const [lx, lz] of pts) {
-  const p = boat.localToWorld(new THREE.Vector3(lx, 0, lz));
-  const sub = water.getHeightAt(p.x, p.z) - p.y;  // cuánto está sumergido
-  if (sub > 0) lift += sub * buoyancy;
-}
-if (water.getDepthAt(boat.position.x, boat.position.z) < 0.4) { /* encallado */ }
-```
+- `water.applyUnderwater(mat)`: cáusticas.
+- `water.applyShoreline(mat)`: arena mojada.
+- `water.registerGround(obj)`: profundidad.
 
 ## Rendimiento
 
-- Una sola pasada de la escena por frame (la copia con profundidad evita el doble render).
-- `renderScale` (panel: `effectsResolution`) baja la resolución del pase de refracción.
-- La malla de agua es radial: celdas finas cerca de la cámara y grandes en el horizonte; las olas se apagan con la distancia para evitar aliasing.
-- Corales, rocas, pasto marino, palmeras y arbustos usan `InstancedMesh`.
-- `causticsDispersion = 0` usa 1 muestra de caústicas en lugar de 3.
-- El mapa de profundidad sólo se re-hornea cuando la cámara se aleja del centro de la región (`heightMapWorldSize`).
+- Instancias para palmeras, arbustos, matas, flores, rocas, corales, pasto marino y clavos.
+- Las construcciones y la lancha fusionan su geometría por material.
+- LOD por distancia:
+  - Lancha: clavos, cabo, paño, farol y luz.
+  - Islas: matas y flores.
+- `vegetationDensity` ajusta el número de instancias sin reconstruir nada.
+- Una textura se descarga una sola vez y la comparten todos los materiales. La carga es asíncrona: la escena aparece en cuanto se crea.
+- El formato ARM reduce cada set de 5 a 3 archivos (27 MB en total en runtime).
 
-## Límites actuales
+## Validación
 
-- La cámara debe quedar sobre el agua (no hay vista submarina todavía).
-- Los reflejos son del cielo (cubemap). Las islas no se reflejan en el agua; eso requeriría un pase planar extra.
-- La refracción es screen-space: lo que está fuera de pantalla no puede refractarse (en los bordes se usa la muestra sin distorsión).
+Las capturas están en `screenshots/{boat,islands,materials,environment,comparison}`. Las notas están en **VALIDATION.md**, el diagnóstico inicial en **AUDIT.md** y el registro por fases en **CHANGELOG.md**.

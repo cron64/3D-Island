@@ -8,7 +8,7 @@ import { addMaterialPatch, sandDetailPatch } from '../water/MaterialPatches.js';
  * Para un mundo grande se puede instanciar en "chunks" con distinto `center`.
  */
 export class Seabed extends THREE.Mesh {
-  constructor(water, { size = 1600, segments = 256, baseDepth = -14, center = new THREE.Vector2() } = {}) {
+  constructor(water, { size = 1600, segments = 256, baseDepth = -14, center = new THREE.Vector2(), materials = null } = {}) {
     const g = new THREE.PlaneGeometry(size, size, segments, segments);
     g.rotateX(-Math.PI / 2);
     g.translate(center.x, 0, center.y);
@@ -19,7 +19,7 @@ export class Seabed extends THREE.Mesh {
     }
     g.computeVertexNormals();
     const col = new Float32Array(p.count * 3);
-    const sand = new THREE.Color('#E2D8BD'), grass = new THREE.Color('#8E9F7E'), dark = new THREE.Color('#B9B092'), c = new THREE.Color();
+    const sand = new THREE.Color(materials ? '#ffffff' : '#E2D8BD'), grass = new THREE.Color(materials ? '#a9b79a' : '#8E9F7E'), dark = new THREE.Color(materials ? '#d8d2bf' : '#B9B092'), c = new THREE.Color();
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i);
       const n = fbm(x * 0.02 + 11, z * 0.02 - 4, 3);
@@ -28,12 +28,22 @@ export class Seabed extends THREE.Mesh {
       col.set([c.r, c.g, c.b], i * 3);
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+    // UV en metros para la arena PBR
+    const uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), -p.getZ(i));
+    let mat;
+    if (materials) {
+      // preset 'Underwater Sand' (albedo/normal/roughness/AO reales) + tinte por vértice
+      mat = materials.get('Underwater Sand', { tileSize: 2.5 });
+      mat.vertexColors = true;
+    } else {
+      mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+    }
     super(g, mat);
     this.name = 'Seabed';
     this.receiveShadow = true;
     if (water) {
-      addMaterialPatch(mat, water.uniforms, sandDetailPatch);
+      if (!materials) addMaterialPatch(mat, water.uniforms, sandDetailPatch);
       water.applyUnderwater(mat);
       water.registerGround(this);
     }

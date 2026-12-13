@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <link rel="icon" href="data:," />
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tropical water system</title>
@@ -10,10 +11,11 @@
   canvas{display:block;width:100%;height:100%;touch-action:none}
   #info{position:fixed;left:14px;bottom:14px;padding:8px 12px;border-radius:10px;background:rgba(20,60,58,.55);color:#fff;font-size:14px;line-height:1.4;pointer-events:none;max-width:calc(100% - 28px)}
   #info b{font-size:16px}
+  #info a{color:#cfeee6;pointer-events:auto}
 </style>
 </head>
 <body>
-<div id="info"><b>Tropical water system</b><br>Arrastra para orbitar · rueda para zoom · panel a la derecha para ajustar el agua</div>
+<div id="info"><b>Tropical Exploration World</b><br>Arrastra para orbitar · rueda para zoom · panel a la derecha: lancha, islas, agua, luz y materiales · <a href="?view=boat">lancha</a> · <a href="?view=materials">materiales</a> · <a href="./">mundo</a></div>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

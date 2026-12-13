@@ -9,12 +9,12 @@ import { UnderwaterObjects } from './UnderwaterObjects.js';
  *        -> underwater.scatter({...}) -> water.bake(scene) (incluye rocas nuevas)
  */
 export class UnderwaterWorld {
-  constructor(scene, water, seabedOptions = {}) {
+  constructor(scene, water, materials = null, seabedOptions = {}) {
     this.scene = scene;
     this.water = water;
-    this.seabed = new Seabed(water, seabedOptions);
+    this.seabed = new Seabed(water, { ...seabedOptions, materials });
     this.corals = new CoralSystem(water);
-    this.objects = new UnderwaterObjects(water);
+    this.objects = new UnderwaterObjects(water, materials);
     scene.add(this.seabed, this.corals, this.objects);
   }
 

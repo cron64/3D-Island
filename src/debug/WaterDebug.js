@@ -5,9 +5,10 @@ import GUI from 'lil-gui';
  * Edita water.params (TropicalWater los sincroniza a los uniforms cada frame).
  */
 export class WaterDebug {
-  constructor(water, { cameraPresets = {}, onPreset, extra } = {}) {
+  constructor(water, { cameraPresets = {}, onPreset, extra, parent = null } = {}) {
     const p = water.params;
-    this.gui = new GUI({ title: 'Tropical Water' });
+    this.gui = parent ? parent.addFolder('Water (avanzado)') : new GUI({ title: 'Tropical Water' });
+    if (parent) this.gui.close();
     const gui = this.gui;
 
     const colors = gui.addFolder('Water Colors');
@@ -78,7 +79,7 @@ export class WaterDebug {
     dbg.close();
     extra?.(gui);
 
-    if (innerWidth < 700) gui.close();
+    if (!parent && innerWidth < 700) gui.close();
     this._frames = 0;
     this._t = performance.now();
   }

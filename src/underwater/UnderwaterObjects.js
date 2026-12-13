@@ -26,10 +26,13 @@ function seagrassGeo() {
  * Rocas sumergidas y pasto marino instanciados, con balanceo en shader.
  */
 export class UnderwaterObjects extends THREE.Group {
-  constructor(water) {
+  constructor(water, materials = null) {
     super();
     this.water = water;
-    this.rockMaterial = new THREE.MeshStandardMaterial({ roughness: 0.9 });
+    // rocas submarinas: preset 'Coastal Rock' (triplanar PBR) con algo más de verdín
+    this.rockMaterial = materials
+      ? materials.get('Coastal Rock', { color: '#dfe6d6', saturation: 0.45, brightness: 1.0 })
+      : new THREE.MeshStandardMaterial({ roughness: 0.9 });
     this.grassMaterial = new THREE.MeshStandardMaterial({ color: '#6F8F55', roughness: 0.9, side: THREE.DoubleSide });
     if (water) {
       water.applyUnderwater(this.rockMaterial);
@@ -50,22 +53,22 @@ export class UnderwaterObjects extends THREE.Group {
       }
       return null;
     };
-    const geos = [0, 1, 2].map((i) => blobGeo(2, 0.3, i * 4.1 + 2, 0.5));
+    const geos = [0, 1, 2].map((i) => blobGeo(3, 0.3, i * 4.1 + 2, 0.5));
     const rl = [[], [], []], rc = [[], [], []];
     for (let i = 0; i < rocks; i++) {
       const s = sample(0.6, 9); if (!s) continue;
       const k = i % 3, sc = 0.5 + rand() * rand() * 3.2;
       rl[k].push(mtx(s[0], s[2] - sc * 0.25, s[1], rand() * 6.28, sc, sc * (0.5 + rand() * 0.4), sc * (0.8 + rand() * 0.4)));
-      const g = 0.62 + rand() * 0.18, moss = rand() * 0.08;
-      rc[k].push(new THREE.Color().setRGB(g - moss, g + moss * 0.5, g - moss * 0.6, THREE.SRGBColorSpace));
+      const g = 0.8 + rand() * 0.2, moss = rand() * 0.12;
+      rc[k].push(new THREE.Color().setRGB(g - moss, g + moss * 0.4, g - moss * 0.7));
     }
     geos.forEach((g, i) => { const m = instanced(g, this.rockMaterial, rl[i], rc[i]); if (m) { this.water.registerGround(m); this.add(m); } });
 
     const gm = [];
     for (let i = 0; i < grass * 4 && gm.length < grass; i++) {
-      const s = sample(1.2, 10); if (!s) continue;
+      const s = sample(1.8, 10); if (!s) continue;
       if (fbm(s[0] * 0.06 - 4, s[1] * 0.06 + 8, 2) < 0.12) continue;
-      const sc = 0.7 + rand() * 0.9;
+      const sc = Math.min(0.7 + rand() * 0.9, (this.water.getDepthAt(s[0], s[1]) - 0.3) * 0.7);
       gm.push(mtx(s[0], s[2] - 0.05, s[1], rand() * 6.28, sc));
     }
     const gmesh = instanced(seagrassGeo(), this.grassMaterial, gm, null, { castShadow: false });

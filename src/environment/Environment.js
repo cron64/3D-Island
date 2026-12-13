@@ -65,6 +65,57 @@ export class Environment {
 
     this.sunColor = new THREE.Color(sunColor);
     this.sunIntensity = sunIntensity;
+    this.renderer = renderer;
+    this.scene = scene;
+    this.params = {
+      exposure: renderer.toneMappingExposure,
+      sunIntensity,
+      ambient: 0.9,          // hemisférica
+      environment: 0.35,     // IBL (HDRI)
+      shadowStrength: 1.0,
+      shadowSoftness: 3,
+      hdri: false,
+    };
+  }
+
+  /**
+   * Iluminación basada en imagen con un HDRI real (Poly Haven, CC0).
+   * El HDRI se gira para que su sol coincida en acimut con la luz direccional.
+   * El cielo estilizado se mantiene como fondo (look de la referencia).
+   */
+  async loadHDRI(textureManager) {
+    const hdr = await textureManager.loadHDRI();
+    const { data, width, height } = hdr.image;
+    // localizar el sol (píxel más brillante, muestreado) -> acimut
+    let best = -1, bx = 0, by = 0;
+    const f = hdr.type === THREE.HalfFloatType ? THREE.DataUtils.fromHalfFloat : (v) => v;
+    for (let y = 0; y < height / 2; y += 2) for (let x = 0; x < width; x += 2) {
+      const i = (y * width + x) * 4, l = f(data[i]) + f(data[i + 1]) + f(data[i + 2]);
+      if (l > best) { best = l; bx = x; by = y; }
+    }
+    // three: u = atan(dir.z, dir.x) / 2π + 0.5  ->  φ = (u - 0.5)·2π
+    const hdrAz = (bx / width - 0.5) * Math.PI * 2;
+    const sunAz = Math.atan2(this.sunDirection.z, this.sunDirection.x);
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const env = pmrem.fromEquirectangular(hdr).texture;
+    pmrem.dispose();
+    this.scene.environment = env;
+    this.scene.environmentRotation = new THREE.Euler(0, sunAz - hdrAz, 0);
+    this.hdri = { texture: hdr, env, sunPixel: [bx, by], elevationDeg: 90 - (by / height) * 180 };
+    this.params.hdri = true;
+    this.params.environment = 0.3;
+    this.applyLighting();
+    return this.hdri;
+  }
+
+  applyLighting() {
+    const p = this.params;
+    this.renderer.toneMappingExposure = p.exposure;
+    this.sun.intensity = p.sunIntensity;
+    this.hemi.intensity = p.ambient;
+    this.scene.environmentIntensity = p.environment;
+    this.sun.shadow.intensity = p.shadowStrength;
+    this.sun.shadow.radius = p.shadowSoftness;
   }
 
   /** Mantiene el cielo y la sombra alrededor del foco (open world). */

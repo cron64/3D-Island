@@ -6,15 +6,20 @@ import commonGLSL from './shaders/common.glsl?raw';
  * caústicas, absorción y arena húmeda SIN reescribir sus materiales.
  * Varios parches se combinan en un solo onBeforeCompile.
  *
- * patch = { name, vertexHeader?, fragmentHeader?, apply?(shader) }
+ * patch = { name, uniforms?, vertexHeader?, fragmentHeader?, apply?(shader) }
  */
 export function addMaterialPatch(material, uniforms, patch) {
   const patches = (material.userData.twPatches ||= []);
   if (patches.some((p) => p.name === patch.name)) return material;
   patches.push(patch);
+  // Los uniforms se acumulan por material (antes la última llamada pisaba a las
+  // anteriores). Un parche puede traer los suyos en patch.uniforms.
+  const allUniforms = (material.userData.twUniforms ||= {});
+  Object.assign(allUniforms, uniforms, patch.uniforms);
 
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms); // referencias compartidas
+    Object.assign(shader.uniforms, allUniforms); // referencias compartidas
+    material.userData.twShader = shader;
     shader.vertexShader =
       'varying vec3 vTwWorldPos;\n' + commonGLSL + '\n' +
       patches.map((p) => p.vertexHeader || '').join('\n') + '\n' +
@@ -33,7 +38,7 @@ export function addMaterialPatch(material, uniforms, patch) {
       shader.fragmentShader;
     for (const p of patches) p.apply?.(shader);
   };
-  material.customProgramCacheKey = () => 'tw:' + patches.map((p) => p.name).join(',');
+  material.customProgramCacheKey = () => 'tw:' + patches.map((p) => p.key || p.name).join(',');
   material.needsUpdate = true;
   return material;
 }

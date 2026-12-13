@@ -57,7 +57,7 @@ export class CoralSystem extends THREE.Group {
       const depth = this.water.getDepthAt(x, z);
       if (depth < minDepth || depth > maxDepth) continue;
       if (fbm(x * 0.05 + 9, z * 0.05 - 3, 3) < 0.08) continue; // agrupar en parches
-      const r4 = rand(), k = r4 < 0.4 ? 0 : r4 < 0.55 ? 1 : r4 < 0.85 ? 2 : 3, s = 0.5 + rand() * 1.0;
+      const r4 = rand(), k = r4 < 0.4 ? 0 : r4 < 0.55 ? 1 : r4 < 0.85 ? 2 : 3, s = Math.min(0.5 + rand() * 1.0, depth * 0.5); // nunca asoma sobre el agua
       const y = this.water.depth.getTerrainHeight(x, z);
       lists[k].push(mtx(x, y - 0.05, z, rand() * 6.28, s, s * (0.8 + rand() * 0.5), s));
       cols[k].push(palette[Math.floor(rand() * palette.length)]);
