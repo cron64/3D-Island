@@ -39,8 +39,14 @@ export const TEXTURE_SETS = {
   leafLance:       { path: 'island/foliage/Leaf002',                        size: 0.3,  res: '1k', meanLum: 0.3085, source: 'ambientCG', opacity: true },
 };
 
+/**
+ * HDRI: el .hdr original (Radiance RGBE) está en assets-src/hdri/. En runtime se
+ * usa el MISMO dato RGBE guardado sin pérdida en un PNG RGBA (R,G,B = mantisa,
+ * A = exponente), porque el visor de artifacts no sirve archivos .hdr.
+ * TextureManager.loadHDRI decodifica ambos formatos.
+ */
 export const HDRI = {
-  path: 'hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr',
+  path: 'hdri/kloofendal_48d_partly_cloudy_puresky_2k.rgbe.png',
   source: 'Poly Haven',
 };
 

@@ -60,15 +60,42 @@ export class TextureManager {
     };
   }
 
-  /** HDRI equirectangular -> { texture (para fondo), envMap (PMREM) }. */
+  /** HDRI equirectangular (.hdr o .rgbe.png) -> DataTexture HalfFloat lineal. */
   async loadHDRI(url = this.baseUrl.replace(/textures\/$/, '') + HDRI.path) {
     if (this.cache.has(url)) return this.cache.get(url);
-    const p = new RGBELoader().loadAsync(url).then((tex) => {
+    const p = (url.endsWith('.rgbe.png') ? this._loadRGBEPng(url) : new RGBELoader().loadAsync(url)).then((tex) => {
       tex.mapping = THREE.EquirectangularReflectionMapping;
       return tex;
     });
     this.cache.set(url, p);
     return p;
+  }
+
+  async _loadRGBEPng(url) {
+    const blob = await (await fetch(url)).blob();
+    const bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const cv = document.createElement('canvas');
+    cv.width = bmp.width; cv.height = bmp.height;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0);
+    const src = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
+    const n = bmp.width * bmp.height, out = new Uint16Array(n * 4);
+    // El píxel del sol supera el máximo de half-float (65504): se recorta para evitar Infinity.
+    const toHalf = (v) => THREE.DataUtils.toHalfFloat(Math.min(v, 65000));
+    for (let i = 0; i < n; i++) {
+      const e = src[i * 4 + 3], f = e ? Math.pow(2, e - 136) : 0; // RGBE: v = m · 2^(e-128) / 256
+      out[i * 4] = toHalf(src[i * 4] * f);
+      out[i * 4 + 1] = toHalf(src[i * 4 + 1] * f);
+      out[i * 4 + 2] = toHalf(src[i * 4 + 2] * f);
+      out[i * 4 + 3] = toHalf(1);
+    }
+    const tex = new THREE.DataTexture(out, bmp.width, bmp.height, THREE.RGBAFormat, THREE.HalfFloatType);
+    tex.colorSpace = THREE.LinearSRGBColorSpace;
+    tex.minFilter = tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    tex.flipY = true;
+    tex.needsUpdate = true;
+    return tex;
   }
 
   /** Resuelve cuando todas las texturas pedidas hasta ahora están cargadas. */

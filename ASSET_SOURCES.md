@@ -38,9 +38,11 @@ Todas las texturas y el HDRI de este proyecto se descargaron de bibliotecas púb
 
 ## HDRI
 
+El `.hdr` original se conserva en `assets-src/hdri/`. En runtime se usa el mismo dato RGBE guardado sin pérdida en un PNG RGBA (R,G,B = mantisa, A = exponente), porque el hosting del artifact no sirve archivos `.hdr`. `TextureManager._loadRGBEPng` lo decodifica a half-float (v = m·2^(e−136), recortado a 65000 por el disco solar). Con otra extensión, `loadHDRI` usa `RGBELoader` normal.
+
 | Uso | Asset | Biblioteca | Licencia | Resolución | Archivo |
 |---|---|---|---|---|---|
-| Iluminación ambiental (IBL) y reflejos | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Poly Haven | CC0 | 2K HDR | `public/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr` |
+| Iluminación ambiental (IBL) y reflejos | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Poly Haven | CC0 | 2K HDR | `assets-src/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr` (original) → `public/hdri/kloofendal_48d_partly_cloudy_puresky_2k.rgbe.png` (runtime) |
 
 ## URLs exactas de descarga
 

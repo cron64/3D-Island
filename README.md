@@ -72,7 +72,7 @@ src/
 ├── debug/                        WorldDebug.js (panel global), WaterDebug.js (agua avanzado)
 └── utils/                        ruido, geometría, sweep (barrido de perfiles)
 public/textures/                  texturas runtime (diff + nor_gl + ARM empaquetado)
-public/hdri/                      HDRI
+public/hdri/                      HDRI (RGBE sin pérdida en PNG; original .hdr en assets-src/hdri)
 assets-src/textures/              originales descargados, sin modificar
 tools/pack_textures.py            genera public/textures desde assets-src (Pillow)
 ```
