@@ -11,6 +11,10 @@ Mundo tropical para explorar en una lancha de madera. Incluye:
 
 Controles rápidos: W/S acelerar y reversa, A/D timón, ESPACIO freno, SHIFT impulso, F desembarcar/abordar, C cámara, M mapa, ESC pausa.
 
+## Otras carpetas
+
+- `boat-v1/index.html`: primer prototipo de la lancha (un solo archivo, se abre directo en el navegador).
+
 ## Ejecutar
 
 ```bash
